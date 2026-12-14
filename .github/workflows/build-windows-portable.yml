@@ -3,6 +3,8 @@ name: Build Windows Portable Client
 on:
   workflow_dispatch:
   push:
+    branches:
+      - 'windows-portable-client'
     tags:
       - 'windows-client-v*'
 

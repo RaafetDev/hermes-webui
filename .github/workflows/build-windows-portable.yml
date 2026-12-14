@@ -1,0 +1,48 @@
+name: Build Windows Portable Client
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'windows_client.py'
+      - 'requirements-windows-client.txt'
+      - '.github/workflows/build-windows-portable.yml'
+  push:
+    branches:
+      - 'windows-portable-client'
+    tags:
+      - 'windows-client-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-windows-client.txt
+      - name: Install build dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-windows-client.txt
+      - name: Build single-file executable
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name Hermes-WebUI-Connector windows_client.py
+      - name: Verify executable exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'dist/Hermes-WebUI-Connector.exe')) { throw 'PyInstaller did not produce the expected executable.' }
+          Get-Item 'dist/Hermes-WebUI-Connector.exe' | Format-List Name,Length
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hermes-WebUI-Connector-Windows
+          path: dist/Hermes-WebUI-Connector.exe
+          if-no-files-found: error
+          retention-days: 30
